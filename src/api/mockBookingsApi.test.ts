@@ -218,8 +218,8 @@ describe('MockBookingsApi', () => {
     await expectApiError(api.delete('missing'), 404, 'NOT_FOUND')
   })
 
-  it('returns random 409 for any request when random is below 0.25', async () => {
-    const { api } = createApi({ random: () => 0.1 })
+  it('returns random 409 for any request when random is below 0.1', async () => {
+    const { api } = createApi({ random: () => 0.05 })
 
     await expectApiError(api.listByDate('2026-12-22'), 409, 'RANDOM_CONFLICT')
     await expectApiError(
@@ -234,8 +234,14 @@ describe('MockBookingsApi', () => {
     )
   })
 
-  it('uses a load error message when listing a day fails with random 409', async () => {
+  it('does not return random 409 when random is at least 0.1', async () => {
     const { api } = createApi({ random: () => 0.1 })
+
+    await expect(api.listByDate('2026-12-22')).resolves.toEqual([])
+  })
+
+  it('uses a load error message when listing a day fails with random 409', async () => {
+    const { api } = createApi({ random: () => 0.05 })
 
     await expect(api.listByDate('2026-12-22')).rejects.toMatchObject({
       status: 409,
@@ -246,7 +252,7 @@ describe('MockBookingsApi', () => {
 
   it('does not persist a mutation after a random 409', async () => {
     const storage = createMemoryStorage()
-    const flaky = createApi({ storage, random: () => 0.1 })
+    const flaky = createApi({ storage, random: () => 0.05 })
 
     await expectApiError(
       flaky.api.create({

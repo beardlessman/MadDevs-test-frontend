@@ -5,7 +5,7 @@ import type { BookingRepository } from './bookingRepository'
 import type { BookingsApi } from './bookingsApi'
 import type { Booking, CreateBookingInput, UpdateBookingInput } from './types'
 
-const RANDOM_CONFLICT_PROBABILITY = 0.25
+const RANDOM_CONFLICT_PROBABILITY = 0.1
 const DEFAULT_DELAY_MS = 200
 
 export type MockBookingsApiOptions = {

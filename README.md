@@ -21,7 +21,7 @@ npm run dev
 
 Приложение откроется на [http://localhost:5173](http://localhost:5173). Данные хранятся в `localStorage` браузера и сохраняются после перезагрузки.
 
-Любой запрос mock API с вероятностью 25% возвращает `409`. Это ожидаемое поведение: UI показывает сообщение, обновляет список дня и не очищает форму.
+Любой запрос mock API с вероятностью 10% возвращает `409`. Это ожидаемое поведение: UI показывает сообщение, обновляет список дня и не очищает форму.
 
 Команды:
 
@@ -65,10 +65,10 @@ npm run preview       # локальный просмотр сборки
 
 ## Переписка с AI 
 
-[Планирование](AI-history/1-planning.md)
-[Разработка](AI-history/2-development.md)
-[Адаптив](AI-history/3-adaptive.md)
-[Багфикс](AI-history/4-bugfix.md)
-[Аудит](AI-history/5-audit.md)
+- [Планирование](AI-history/1-planning.md)
+- [Разработка](AI-history/2-development.md)
+- [Адаптив](AI-history/3-adaptive.md)
+- [Багфикс](AI-history/4-bugfix.md)
+- [Аудит](AI-history/5-audit.md)
 
 

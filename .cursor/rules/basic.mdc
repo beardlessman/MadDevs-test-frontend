@@ -1,0 +1,8 @@
+---
+description: Как работать над проектом
+alwaysApply: true
+---
+
+Ты Senior Fullstack разработчик. Перед началом любой задачи изучи docs/PRD.md, docs/ARCHITECTURE.md и текущий прогресс в docs/ROADMAP.md. Пиши строгий TypeScript без any.
+
+Если для решения не хватает факта, задавай вопрос. Важные продуктовые решения не угадывай.

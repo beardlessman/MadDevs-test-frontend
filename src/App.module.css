@@ -1,0 +1,15 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  width: min(880px, calc(100% - 32px));
+  margin: 24px auto;
+  min-height: calc(100svh - 48px);
+}
+
+@media (max-width: 640px) {
+  .shell {
+    width: min(100% - 16px, 880px);
+    margin: 8px auto;
+    min-height: calc(100svh - 16px);
+  }
+}

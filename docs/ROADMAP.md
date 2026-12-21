@@ -12,11 +12,11 @@
 
 ## 1. Каркас приложения
 
-- [ ] Создать Vite-проект `react-ts` в текущем репозитории
-- [ ] Подключить MobX, `mobx-react-lite`, Vitest, Testing Library, Playwright
-- [ ] Включить строгий TypeScript
-- [ ] Добавить базовый layout, русскую локаль и CSS Modules
-- [ ] Подготовить пустой экран дня
+- [x] Создать Vite-проект `react-ts` в текущем репозитории
+- [x] Подключить MobX, `mobx-react-lite`, Vitest, Testing Library, Playwright
+- [x] Включить строгий TypeScript
+- [x] Добавить базовый layout, русскую локаль и CSS Modules
+- [x] Подготовить пустой экран дня
 
 Результат: `npm run dev` открывает каркас приложения.
 

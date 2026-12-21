@@ -35,7 +35,12 @@ class FakeApi implements BookingsApi {
     throw new Error('not used')
   }
 
+  deleteError: Error | null = null
+
   async delete(id: string): Promise<void> {
+    if (this.deleteError) {
+      throw this.deleteError
+    }
     this.bookings = this.bookings.filter((item) => item.id !== id)
   }
 }
@@ -149,6 +154,25 @@ describe('CalendarStore', () => {
 
     expect(store.pendingDelete).toBeNull()
     expect(store.bookings).toEqual([])
+    expect(store.modal).toBeNull()
+  })
+
+  it('keeps the delete confirmation and shows an error when delete fails', async () => {
+    const api = new FakeApi()
+    api.bookings = [booking]
+    api.deleteError = new ApiError(409, 'RANDOM_CONFLICT', 'Не удалось удалить бронь')
+    const { store } = createStore(api)
+    await store.loadDay()
+    store.openEdit(booking)
+    store.requestDelete(booking)
+
+    await store.confirmDelete()
+
+    expect(store.pendingDelete).toEqual(booking)
+    expect(store.modal).toEqual({ type: 'edit', bookingId: 'booking-1' })
+    expect(store.deleteErrorMessage).toBe('Не удалось удалить бронь')
+    expect(store.bookings).toEqual([booking])
+    expect(store.status).toBe('ready')
   })
 
   it('loads bookings for the selected date', async () => {

@@ -31,6 +31,7 @@ export class CalendarStore {
   now: Date
   modal: CalendarModal = null
   pendingDelete: Booking | null = null
+  deleteErrorMessage: string | null = null
   createBlockedReason: string | null = null
   form: BookingFormStore
 
@@ -121,10 +122,12 @@ export class CalendarStore {
 
   requestDelete(booking: Booking): void {
     this.pendingDelete = booking
+    this.deleteErrorMessage = null
   }
 
   cancelDelete(): void {
     this.pendingDelete = null
+    this.deleteErrorMessage = null
   }
 
   async confirmDelete(): Promise<void> {
@@ -133,17 +136,19 @@ export class CalendarStore {
     }
 
     const bookingId = this.pendingDelete.id
+    this.deleteErrorMessage = null
 
     try {
       await this.api.delete(bookingId)
       await this.loadDay()
       runInAction(() => {
         this.pendingDelete = null
+        this.modal = null
       })
     } catch (error) {
       await this.loadDay()
       runInAction(() => {
-        this.errorMessage = getErrorMessage(error)
+        this.deleteErrorMessage = getErrorMessage(error)
       })
     }
   }

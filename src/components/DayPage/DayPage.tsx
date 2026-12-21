@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite'
 import { useEffect } from 'react'
 import { useCalendarStore } from '../../stores/useCalendarStore'
 import { BookingModal } from '../BookingModal/BookingModal'
+import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog'
 import { DayGrid } from '../DayGrid/DayGrid'
 import { DayHeader } from '../DayHeader/DayHeader'
 import styles from './DayPage.module.css'
@@ -42,6 +43,7 @@ export const DayPage = observer(function DayPage() {
         <DayGrid />
       </div>
       <BookingModal />
+      <ConfirmDialog />
     </section>
   )
 })

@@ -43,7 +43,12 @@ export const DayGrid = observer(function DayGrid() {
               key={start}
               type="button"
               className={unavailable ? `${styles.slot} ${styles.slotUnavailable}` : styles.slot}
-              onClick={() => store.openCreateFromSlot(start, end)}
+              disabled={unavailable}
+              onClick={() => {
+                if (!unavailable) {
+                  store.openCreateFromSlot(start, end)
+                }
+              }}
             >
               {start}–{end}
             </button>

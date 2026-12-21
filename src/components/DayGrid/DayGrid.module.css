@@ -60,11 +60,14 @@
   background-color: rgba(228, 87, 77, 0.08);
 }
 
-.slot.slotUnavailable {
+.slot.slotUnavailable,
+.slot:disabled {
   cursor: default;
+  opacity: 1;
 }
 
-.slot.slotUnavailable:hover {
+.slot.slotUnavailable:hover,
+.slot:disabled:hover {
   background-color: transparent;
 }
 

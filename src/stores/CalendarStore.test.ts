@@ -118,6 +118,10 @@ describe('CalendarStore', () => {
     const { store } = createStore()
     await store.selectDate('2026-12-19')
 
+    expect(store.createBlockedReason).toBe(
+      'Создание брони недоступно в выходной',
+    )
+
     store.openCreateFromSlot('10:00', '11:00')
 
     expect(store.modal).toBeNull()

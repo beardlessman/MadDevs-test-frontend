@@ -93,6 +93,39 @@ describe('MockBookingsApi', () => {
     await expect(api.listByDate('2026-12-23')).resolves.toEqual([])
   })
 
+  it('assigns an id when crypto.randomUUID is unavailable', async () => {
+    const original = crypto.randomUUID
+    Object.defineProperty(crypto, 'randomUUID', {
+      configurable: true,
+      value: undefined,
+    })
+
+    try {
+      const api = new MockBookingsApi({
+        repository: new BookingRepository(createMemoryStorage()),
+        now: () => now,
+        random: () => 1,
+        delayMs: 0,
+      })
+
+      const created = await api.create({
+        date: '2026-12-22',
+        start: '11:00',
+        end: '12:00',
+        title: 'Синк',
+      })
+
+      expect(created.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      )
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', {
+        configurable: true,
+        value: original,
+      })
+    }
+  })
+
   it('updates and deletes an existing booking', async () => {
     const { api } = createApi()
     const created = await api.create({
@@ -199,6 +232,16 @@ describe('MockBookingsApi', () => {
       409,
       'RANDOM_CONFLICT',
     )
+  })
+
+  it('uses a load error message when listing a day fails with random 409', async () => {
+    const { api } = createApi({ random: () => 0.1 })
+
+    await expect(api.listByDate('2026-12-22')).rejects.toMatchObject({
+      status: 409,
+      code: 'RANDOM_CONFLICT',
+      message: 'Не удалось загрузить брони.\nПопробуйте ещё раз.',
+    })
   })
 
   it('does not persist a mutation after a random 409', async () => {

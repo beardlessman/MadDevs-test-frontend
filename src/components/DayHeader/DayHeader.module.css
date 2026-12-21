@@ -58,8 +58,15 @@
 .iconButton:hover,
 .iconButton:focus-visible,
 .calendarButton:hover,
-.calendarButton:focus-within {
+.calendarButton:focus-visible {
   background: #f7f7f8;
+}
+
+.iconButton:focus-visible,
+.calendarButton:focus-visible,
+.pickerDay:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 2px;
 }
 
 .calendarIcon {
@@ -78,12 +85,16 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 5;
-  width: 280px;
+  width: min(280px, calc(100vw - 32px));
   padding: 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(29, 29, 31, 0.12);
+}
+
+.pickerPopover:focus {
+  outline: none;
 }
 
 .pickerHeader {
@@ -116,7 +127,7 @@
 }
 
 .pickerDay {
-  min-height: 32px;
+  min-height: 36px;
   padding: 0;
   color: var(--color-text);
   background: transparent;

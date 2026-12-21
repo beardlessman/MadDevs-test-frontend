@@ -44,6 +44,7 @@ export class CalendarStore {
     this.clock = options.now
     this.now = options.now()
     this.selectedDate = formatIsoDate(this.now)
+    this.createBlockedReason = this.getDateCreateBlockedReason()
     this.form = new BookingFormStore({
       api: options.api,
       calendar: this,
@@ -60,6 +61,7 @@ export class CalendarStore {
   async loadDay(): Promise<void> {
     this.status = 'loading'
     this.errorMessage = null
+    this.createBlockedReason = this.getDateCreateBlockedReason()
 
     try {
       const bookings = await this.api.listByDate(this.selectedDate)
@@ -77,7 +79,7 @@ export class CalendarStore {
 
   async selectDate(date: string): Promise<void> {
     this.selectedDate = date
-    this.createBlockedReason = null
+    this.createBlockedReason = this.getDateCreateBlockedReason()
     await this.loadDay()
   }
 
@@ -170,6 +172,14 @@ export class CalendarStore {
 
   private tickClock(): void {
     this.now = this.clock()
+  }
+
+  private getDateCreateBlockedReason(): string | null {
+    if (canCreateOnDate(this.selectedDate, this.now)) {
+      return null
+    }
+
+    return this.getCreateBlockedReason()
   }
 
   private getCreateBlockedReason(): string {

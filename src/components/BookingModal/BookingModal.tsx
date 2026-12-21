@@ -1,10 +1,23 @@
 import { observer } from 'mobx-react-lite'
+import { useRef } from 'react'
 import { useCalendarStore } from '../../stores/useCalendarStore'
+import { useModalFocus } from '../modal/useModalFocus'
 import styles from './BookingModal.module.css'
 
 export const BookingModal = observer(function BookingModal() {
   const store = useCalendarStore()
   const modal = store.modal
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const titleInputRef = useRef<HTMLInputElement>(null)
+  const isConfirmOpen = store.pendingDelete !== null
+
+  useModalFocus({
+    active: modal !== null,
+    enabled: modal !== null && !isConfirmOpen,
+    containerRef: dialogRef,
+    initialFocusRef: titleInputRef,
+    onEscape: () => store.closeModal(),
+  })
 
   if (!modal) {
     return null
@@ -18,20 +31,18 @@ export const BookingModal = observer(function BookingModal() {
     modal.type === 'edit'
       ? store.bookings.find((booking) => booking.id === modal.bookingId)
       : undefined
+  const errorMessage = form.validationMessage ?? form.serverMessage
 
   return (
     <div className={styles.backdrop} onClick={() => store.closeModal()}>
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="booking-dialog-title"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            store.closeModal()
-          }
-        }}
       >
         <div className={styles.header}>
           <h2 id="booking-dialog-title">{title}</h2>
@@ -55,45 +66,54 @@ export const BookingModal = observer(function BookingModal() {
             void form.submit()
           }}
         >
-          <label>
+          <label htmlFor="booking-title">
             Название
             <input
+              ref={titleInputRef}
+              id="booking-title"
+              name="title"
+              autoComplete="off"
               value={draft.title}
+              aria-invalid={errorMessage === 'Название обязательно'}
+              aria-describedby={errorMessage ? 'booking-form-error' : undefined}
               onChange={(event) => form.setField('title', event.target.value)}
             />
           </label>
-          <label>
+          <label htmlFor="booking-date">
             Дата
             <input
+              id="booking-date"
+              name="date"
               type="date"
               value={draft.date}
               onChange={(event) => form.setField('date', event.target.value)}
             />
           </label>
-          <label>
-            Время начала
-            <input
-              type="time"
-              value={draft.start}
-              onChange={(event) => form.setField('start', event.target.value)}
-            />
-          </label>
-          <label>
-            Время окончания
-            <input
-              type="time"
-              value={draft.end}
-              onChange={(event) => form.setField('end', event.target.value)}
-            />
-          </label>
-          {form.validationMessage ? (
-            <p className={styles.error} role="alert">
-              {form.validationMessage}
-            </p>
-          ) : null}
-          {form.serverMessage ? (
-            <p className={styles.error} role="alert">
-              {form.serverMessage}
+          <div className={styles.timeRow}>
+            <label htmlFor="booking-start">
+              Время начала
+              <input
+                id="booking-start"
+                name="start"
+                type="time"
+                value={draft.start}
+                onChange={(event) => form.setField('start', event.target.value)}
+              />
+            </label>
+            <label htmlFor="booking-end">
+              Время окончания
+              <input
+                id="booking-end"
+                name="end"
+                type="time"
+                value={draft.end}
+                onChange={(event) => form.setField('end', event.target.value)}
+              />
+            </label>
+          </div>
+          {errorMessage ? (
+            <p id="booking-form-error" className={styles.error} role="alert">
+              {errorMessage}
             </p>
           ) : null}
           <div className={styles.actions}>

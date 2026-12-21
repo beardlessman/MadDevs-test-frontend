@@ -15,9 +15,15 @@
   flex-direction: column;
   gap: 12px;
   width: min(420px, 100%);
+  max-height: calc(100svh - 32px);
   padding: 20px;
+  overflow: auto;
   background: var(--color-surface);
   border-radius: 16px;
+}
+
+.dialog:focus {
+  outline: none;
 }
 
 .header {
@@ -39,8 +45,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   color: var(--color-muted);
   background: transparent;
@@ -82,15 +88,67 @@
   font-size: 14px;
 }
 
+.timeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.timeRow label {
+  min-width: 0;
+}
+
+.timeRow input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.form input[type='date'],
+.form input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  -webkit-text-fill-color: var(--color-text);
+}
+
+.form input[type='date']::-webkit-date-and-time-value,
+.form input[type='time']::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+  min-height: 1.2em;
+  min-height: 1lh;
+  color: inherit;
+  -webkit-text-fill-color: inherit;
+}
+
 .form input,
 .actions button {
-  min-height: 36px;
+  min-height: 40px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 
 .form input {
   padding: 0 10px;
+  font-size: 16px;
+}
+
+.form input:focus-visible,
+.actions button:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 2px;
 }
 
 .actions {

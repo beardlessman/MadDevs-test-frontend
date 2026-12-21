@@ -30,6 +30,22 @@ function sortByStart(bookings: Booking[]): Booking[] {
   return [...bookings].sort((left, right) => left.start.localeCompare(right.start))
 }
 
+function createBookingId(): string {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  const versionByte = bytes[6] ?? 0
+  const variantByte = bytes[8] ?? 0
+  bytes[6] = (versionByte & 0x0f) | 0x40
+  bytes[8] = (variantByte & 0x3f) | 0x80
+
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 export class MockBookingsApi implements BookingsApi {
   private readonly repository: BookingRepository
   private readonly now: () => Date
@@ -42,12 +58,12 @@ export class MockBookingsApi implements BookingsApi {
     this.now = options.now ?? (() => new Date())
     this.random = options.random ?? Math.random
     this.delayMs = options.delayMs ?? DEFAULT_DELAY_MS
-    this.createId = options.createId ?? (() => crypto.randomUUID())
+    this.createId = options.createId ?? createBookingId
   }
 
   async listByDate(date: string): Promise<Booking[]> {
     await this.simulateNetwork()
-    this.throwIfRandomConflict()
+    this.throwIfRandomConflict('Не удалось загрузить брони.\nПопробуйте ещё раз.')
 
     if (!parseIsoDate(date)) {
       throw new ApiError(400, 'INVALID_DATE', 'Укажите корректную дату')
@@ -60,7 +76,9 @@ export class MockBookingsApi implements BookingsApi {
 
   async create(input: CreateBookingInput): Promise<Booking> {
     await this.simulateNetwork()
-    this.throwIfRandomConflict()
+    this.throwIfRandomConflict(
+      'Не удалось сохранить изменения из-за конфликта. Попробуйте ещё раз.',
+    )
 
     const existing = this.repository.getAll()
     const validation = validateBooking({
@@ -87,7 +105,9 @@ export class MockBookingsApi implements BookingsApi {
 
   async update(id: string, input: UpdateBookingInput): Promise<Booking> {
     await this.simulateNetwork()
-    this.throwIfRandomConflict()
+    this.throwIfRandomConflict(
+      'Не удалось сохранить изменения из-за конфликта. Попробуйте ещё раз.',
+    )
 
     const existing = this.repository.getAll()
     const currentBooking = existing.find((booking) => booking.id === id)
@@ -129,7 +149,7 @@ export class MockBookingsApi implements BookingsApi {
 
   async delete(id: string): Promise<void> {
     await this.simulateNetwork()
-    this.throwIfRandomConflict()
+    this.throwIfRandomConflict('Не удалось удалить бронь. Попробуйте ещё раз.')
 
     const existing = this.repository.getAll()
     const currentBooking = existing.find((booking) => booking.id === id)
@@ -144,13 +164,9 @@ export class MockBookingsApi implements BookingsApi {
     await wait(this.delayMs)
   }
 
-  private throwIfRandomConflict(): void {
+  private throwIfRandomConflict(message: string): void {
     if (this.random() < RANDOM_CONFLICT_PROBABILITY) {
-      throw new ApiError(
-        409,
-        'RANDOM_CONFLICT',
-        'Не удалось сохранить изменения из-за конфликта. Попробуйте ещё раз.',
-      )
+      throw new ApiError(409, 'RANDOM_CONFLICT', message)
     }
   }
 

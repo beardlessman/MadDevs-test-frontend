@@ -1,10 +1,21 @@
 import { observer } from 'mobx-react-lite'
+import { useRef } from 'react'
 import { useCalendarStore } from '../../stores/useCalendarStore'
+import { useModalFocus } from '../modal/useModalFocus'
 import styles from './ConfirmDialog.module.css'
 
 export const ConfirmDialog = observer(function ConfirmDialog() {
   const store = useCalendarStore()
   const booking = store.pendingDelete
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
+
+  useModalFocus({
+    active: booking !== null,
+    containerRef: dialogRef,
+    initialFocusRef: cancelButtonRef,
+    onEscape: () => store.cancelDelete(),
+  })
 
   if (!booking) {
     return null
@@ -13,19 +24,17 @@ export const ConfirmDialog = observer(function ConfirmDialog() {
   return (
     <div className={styles.backdrop} onClick={() => store.cancelDelete()}>
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-delete-title"
+        aria-describedby="confirm-delete-description"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            store.cancelDelete()
-          }
-        }}
       >
         <h2 id="confirm-delete-title">Удалить бронь?</h2>
-        <p>
+        <p id="confirm-delete-description">
           Бронь «{booking.title}» будет удалена. Это действие нельзя отменить.
         </p>
         {store.deleteErrorMessage ? (
@@ -34,7 +43,7 @@ export const ConfirmDialog = observer(function ConfirmDialog() {
           </p>
         ) : null}
         <div className={styles.actions}>
-          <button type="button" onClick={() => store.cancelDelete()}>
+          <button ref={cancelButtonRef} type="button" onClick={() => store.cancelDelete()}>
             Отмена
           </button>
           <button

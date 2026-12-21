@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCalendarMonthDays, parseIsoDate } from "../../domain/time";
+import { useModalFocus } from "../modal/useModalFocus";
 import styles from "./DayHeader.module.css";
 
 const WEEKDAY_LABELS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
@@ -53,7 +54,15 @@ export function DatePickerPopover({
     monthIndex: selected?.getMonth() ?? 0,
   });
   const popoverRef = useRef<HTMLDivElement>(null);
+  const selectedDayRef = useRef<HTMLButtonElement>(null);
   const days = getCalendarMonthDays(visibleMonth.year, visibleMonth.monthIndex);
+
+  useModalFocus({
+    active: true,
+    containerRef: popoverRef,
+    initialFocusRef: selectedDayRef,
+    onEscape: onClose,
+  });
   const monthLabel = monthFormatter.format(
     new Date(visibleMonth.year, visibleMonth.monthIndex, 1),
   );
@@ -76,18 +85,10 @@ export function DatePickerPopover({
       onClose();
     }
 
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
     document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);
 
@@ -107,6 +108,7 @@ export function DatePickerPopover({
       className={styles.pickerPopover}
       role="dialog"
       aria-label="Выбор даты"
+      tabIndex={-1}
     >
       <div className={styles.pickerHeader}>
         <button
@@ -145,6 +147,7 @@ export function DatePickerPopover({
           return (
             <button
               key={date}
+              ref={date === selectedDate ? selectedDayRef : undefined}
               type="button"
               className={pickerDayClassName(
                 date,

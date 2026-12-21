@@ -85,7 +85,7 @@ function pickerDayClass(name: 'pickerDayToday' | 'pickerDaySelected'): string {
   return className
 }
 
-function modalClass(name: 'closeButton' | 'primary'): string {
+function modalClass(name: 'closeButton' | 'primary' | 'timeRow'): string {
   const className = modalStyles[name]
   if (!className) {
     throw new Error(`Не найден класс ${name}`)
@@ -120,10 +120,14 @@ describe('DayPage', () => {
   it('shows today, hourly slots and an empty day', async () => {
     renderPage()
 
-    expect(await screen.findByText('На этот день броней нет')).toBeInTheDocument()
+    const empty = await screen.findByText('На этот день броней нет')
+    const firstSlot = screen.getByRole('button', { name: '09:00–10:00' })
+
+    expect(empty).toBeInTheDocument()
+    expect(firstSlot.parentElement).toContainElement(empty)
     expect(screen.getByText('21 декабря 2026 г.')).toBeInTheDocument()
     expect(screen.getByText('понедельник')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '09:00–10:00' })).toBeInTheDocument()
+    expect(firstSlot).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '17:00–18:00' })).toBeInTheDocument()
   })
 
@@ -202,6 +206,53 @@ describe('DayPage', () => {
     expect(screen.getByLabelText('Время окончания')).toHaveValue('11:15')
   })
 
+  it('places start and end time fields in one row', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: '10:00–11:00' }))
+
+    const startField = screen.getByLabelText('Время начала')
+    const endField = screen.getByLabelText('Время окончания')
+    const timeRow = startField.closest(`.${modalClass('timeRow')}`)
+
+    expect(timeRow).not.toBeNull()
+    expect(timeRow).toContainElement(endField)
+  })
+
+  it('lets iOS time fields shrink inside the two-column row', () => {
+    const cssPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../BookingModal/BookingModal.module.css',
+    )
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toMatch(/\.timeRow\s*\{[^}]*minmax\(\s*0\s*,\s*1fr\s*\)/)
+    expect(css).toMatch(/\.timeRow label\s*\{[^}]*min-width:\s*0/)
+    expect(css).toMatch(
+      /\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*-webkit-appearance:\s*none[^}]*appearance:\s*none/,
+    )
+  })
+
+  it('keeps iOS date and time values vertically centered', () => {
+    const cssPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../BookingModal/BookingModal.module.css',
+    )
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toMatch(
+      /\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center/,
+    )
+    expect(css).toMatch(
+      /::-webkit-date-and-time-value\s*\{[^}]*min-height:\s*1lh/,
+    )
+    expect(css).toMatch(
+      /\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*-webkit-text-fill-color:\s*var\(--color-text\)/,
+    )
+  })
+
   it('closes the booking modal from a corner cross and uses a green save button', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -246,7 +297,9 @@ describe('DayPage', () => {
     api.listError = new ApiError(409, 'RANDOM_CONFLICT', 'Не удалось загрузить день')
     renderPage(api)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить день')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Не удалось загрузить день')
+    expect(alert.className).toMatch(/error/)
     expect(screen.getByText('21 декабря 2026 г.')).toBeInTheDocument()
 
     api.listError = null
@@ -272,16 +325,24 @@ describe('DayPage', () => {
     expect(screen.getByRole('button', { name: '09:00–10:00' })).not.toHaveClass(unavailableClass)
   })
 
-  it('ignores slot clicks on a weekend', async () => {
+  it('hides weekend creation notices and ignores slot clicks', async () => {
     const user = userEvent.setup()
     const { store } = renderPage()
     await store.selectDate('2026-12-19')
 
     expect(await screen.findByText('19 декабря 2026 г.')).toBeInTheDocument()
+    expect(screen.queryByText('Создание брони недоступно в выходной')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '10:00–11:00' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByText('Создание брони недоступно в выходной')).not.toBeInTheDocument()
+  })
+
+  it('hides past-date creation notices', async () => {
+    const { store } = renderPage()
+    await store.selectDate('2026-12-18')
+
+    expect(await screen.findByText('18 декабря 2026 г.')).toBeInTheDocument()
+    expect(screen.queryByText('Создание брони недоступно на прошедшую дату')).not.toBeInTheDocument()
   })
 
   it('ignores clicks on slots that cannot start a booking', async () => {
@@ -419,5 +480,112 @@ describe('DayPage', () => {
     expect(screen.getByRole('dialog', { name: 'Новая бронь' })).toBeInTheDocument()
     expect(screen.getByLabelText('Название')).toHaveValue('Синк')
     expect(screen.getByLabelText('Время начала')).toHaveValue('11:00')
+  })
+
+  it('keeps booking form fields at 16px so mobile browsers do not zoom on focus', () => {
+    const cssPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../BookingModal/BookingModal.module.css',
+    )
+    const css = readFileSync(cssPath, 'utf8')
+    const match = css.match(/\.form input\s*\{[^}]*font-size:\s*([0-9.]+)px/)
+    const fontSize = match?.[1]
+
+    expect(fontSize).toBeDefined()
+    expect(Number(fontSize)).toBeGreaterThanOrEqual(16)
+  })
+
+  it('moves focus into the create modal and closes it with Escape', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    const slot = screen.getByRole('button', { name: '11:00–12:00' })
+    await user.click(slot)
+
+    expect(screen.getByLabelText('Название')).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog', { name: 'Новая бронь' })).not.toBeInTheDocument()
+    expect(slot).toHaveFocus()
+  })
+
+  it('keeps Tab focus inside the booking modal', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: '11:00–12:00' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Новая бронь' })
+    const saveButton = screen.getByRole('button', { name: 'Сохранить' })
+    saveButton.focus()
+    await user.tab()
+
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(screen.getByRole('button', { name: 'Закрыть' })).toHaveFocus()
+  })
+
+  it('moves focus into the delete confirmation and cancels it with Escape', async () => {
+    const user = userEvent.setup()
+    const api = new FakeApi()
+    api.bookings = [
+      {
+        id: 'booking-1',
+        date: '2026-12-21',
+        start: '11:00',
+        end: '12:00',
+        title: 'Синк',
+      },
+    ]
+    renderPage(api)
+
+    await user.click(await screen.findByRole('button', { name: 'Синк, 11:00–12:00' }))
+    await user.click(screen.getByRole('button', { name: 'Удалить' }))
+
+    expect(screen.getByRole('button', { name: 'Отмена' })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog', { name: 'Удалить бронь?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Редактирование брони' })).toBeInTheDocument()
+  })
+
+  it('disables slots while the day failed to load', async () => {
+    const api = new FakeApi()
+    api.listError = new ApiError(409, 'RANDOM_CONFLICT', 'Не удалось загрузить день')
+    renderPage(api)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить день')
+    expect(screen.getByRole('button', { name: '11:00–12:00' })).toBeDisabled()
+  })
+
+  it('scrolls the hourly grid on a narrow screen', () => {
+    const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'DayPage.module.css')
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.body\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/,
+    )
+  })
+
+  it('pins load errors to a fixed block at the bottom of the screen', () => {
+    const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'DayPage.module.css')
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toMatch(/\.error\s*\{[^}]*position:\s*fixed[^}]*bottom:/)
+  })
+
+  it('paints unavailable slots light gray', () => {
+    const cssPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../DayGrid/DayGrid.module.css',
+    )
+    const css = readFileSync(cssPath, 'utf8')
+
+    expect(css).toMatch(
+      /\.slot\.slotUnavailable,\s*\.slot:disabled\s*\{[^}]*background-color:\s*#f8f8f9/,
+    )
   })
 })

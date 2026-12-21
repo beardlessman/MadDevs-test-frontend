@@ -55,11 +55,6 @@ export const DayGrid = observer(function DayGrid() {
             </button>
           )
         })}
-        {store.status === 'ready' && store.bookings.length === 0 ? (
-          <p className={styles.empty} role="status">
-            На этот день броней нет
-          </p>
-        ) : null}
         {store.status === 'ready'
           ? store.bookings.map((booking) => (
               <BookingBlock

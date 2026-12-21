@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getCalendarMonthDays, parseIsoDate } from "../../domain/time";
+import { getCalendarMonthDays, isWeekendDate, parseIsoDate } from "../../domain/time";
 import { useModalFocus } from "../modal/useModalFocus";
 import styles from "./DayHeader.module.css";
 
@@ -68,27 +68,60 @@ export function DatePickerPopover({
   );
 
   useEffect(() => {
-    function handlePointerDown(event: MouseEvent): void {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-      if (popoverRef.current?.contains(target)) {
-        return;
-      }
-      if (
-        target instanceof Element &&
-        target.closest('[aria-label="Выбор даты"]')
-      ) {
-        return;
-      }
-      onClose();
+    function isInsidePicker(target: EventTarget | null): boolean {
+      return target instanceof Node && Boolean(popoverRef.current?.contains(target));
     }
 
-    document.addEventListener("mousedown", handlePointerDown);
+    function isPickerToggle(target: EventTarget | null): boolean {
+      return (
+        target instanceof Element &&
+        Boolean(target.closest('[aria-label="Выбор даты"]'))
+      );
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (isInsidePicker(event.target) || isPickerToggle(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+
+      let fallbackId = 0;
+
+      const swallowClick = (clickEvent: Event): void => {
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        stopSwallowing();
+      };
+
+      const stopSwallowing = (): void => {
+        window.clearTimeout(fallbackId);
+        document.removeEventListener("click", swallowClick, true);
+        document.removeEventListener("pointerup", handlePointerUp, true);
+        document.removeEventListener("pointercancel", handlePointerUp, true);
+        document.removeEventListener("pointerdown", handleNextPointerDown, true);
+      };
+
+      const handlePointerUp = (): void => {
+        document.addEventListener("pointerdown", handleNextPointerDown, true);
+        fallbackId = window.setTimeout(stopSwallowing, 1000);
+      };
+
+      const handleNextPointerDown = (): void => {
+        stopSwallowing();
+      };
+
+      document.addEventListener("click", swallowClick, true);
+      document.addEventListener("pointerup", handlePointerUp, true);
+      document.addEventListener("pointercancel", handlePointerUp, true);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
 
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("pointerdown", handlePointerDown, true);
     };
   }, [onClose]);
 
@@ -142,12 +175,13 @@ export function DatePickerPopover({
         {days.map((date) => {
           const parsed = parseIsoDate(date);
           const inMonth = parsed?.getMonth() === visibleMonth.monthIndex;
+          const weekend = isWeekendDate(date);
           const label = parsed ? dayFormatter.format(parsed) : date;
 
           return (
             <button
               key={date}
-              ref={date === selectedDate ? selectedDayRef : undefined}
+              ref={date === selectedDate && !weekend ? selectedDayRef : undefined}
               type="button"
               className={pickerDayClassName(
                 date,
@@ -158,7 +192,12 @@ export function DatePickerPopover({
               aria-label={label}
               aria-pressed={date === selectedDate}
               aria-current={date === todayDate ? "date" : undefined}
-              onClick={() => onSelect(date)}
+              disabled={weekend}
+              onClick={() => {
+                if (!weekend) {
+                  onSelect(date);
+                }
+              }}
             >
               {parsed ? parsed.getDate() : date}
             </button>

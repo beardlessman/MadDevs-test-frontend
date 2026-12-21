@@ -8,8 +8,31 @@
 
 .intro {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bookButton {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  color: #fff;
+  background: #2f9e44;
+  border: 1px solid #2f9e44;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.bookButton:hover:not(:disabled),
+.bookButton:focus-visible {
+  background: #2b8a3e;
+  border-color: #2b8a3e;
+}
+
+.bookButton:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .title {
@@ -139,6 +162,15 @@
 .pickerDay:hover,
 .pickerDay:focus-visible {
   background: #f7f7f8;
+}
+
+.pickerDay:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.pickerDay:disabled:hover {
+  background: transparent;
 }
 
 .pickerDayMuted {

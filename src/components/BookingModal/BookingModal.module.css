@@ -110,8 +110,6 @@
 .form input[type='time'] {
   -webkit-appearance: none;
   appearance: none;
-  display: flex;
-  align-items: center;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Booking } from './booking'
 import {
   canCreateOnDate,
+  getNearestAllowedDayStart,
   getNearestAllowedSlotStart,
   getSlotDefaultInterval,
   intervalsOverlap,
@@ -360,6 +361,48 @@ describe('bookingRules', () => {
         slotStart: '17:00',
         slotEnd: '18:00',
         now: lateNow,
+      }),
+    ).toBeNull()
+  })
+
+  it('returns nearest allowed start for the selected day', () => {
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-21',
+        now: weekdayNow,
+      }),
+    ).toBe('10:15')
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-22',
+        now: weekdayNow,
+      }),
+    ).toBe('09:00')
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-21',
+        now: new Date(2026, 11, 21, 8, 0, 0),
+      }),
+    ).toBe('09:00')
+  })
+
+  it('returns null for day creation when the date cannot start a booking', () => {
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-19',
+        now: weekdayNow,
+      }),
+    ).toBeNull()
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-18',
+        now: weekdayNow,
+      }),
+    ).toBeNull()
+    expect(
+      getNearestAllowedDayStart({
+        date: '2026-12-21',
+        now: new Date(2026, 11, 21, 17, 40, 0),
       }),
     ).toBeNull()
   })

@@ -100,6 +100,33 @@ describe('CalendarStore', () => {
     expect(store.bookings).toHaveLength(1)
   })
 
+  it('opens create modal from the book button with the nearest allowed day start', () => {
+    const { store } = createStore()
+
+    store.openCreate()
+
+    expect(store.modal).toEqual({ type: 'create' })
+    expect(store.form.draft).toEqual({
+      title: '',
+      date: '2026-12-21',
+      start: '10:15',
+      end: '11:15',
+    })
+    expect(store.createPrompt).toBeNull()
+  })
+
+  it('asks to choose another day when booking is unavailable', async () => {
+    const { store } = createStore()
+    await store.selectDate('2026-12-19')
+
+    store.openCreate()
+
+    expect(store.modal).toBeNull()
+    expect(store.createPrompt).toBe(
+      'Создание брони недоступно в выходной. Выберите другой день.',
+    )
+  })
+
   it('opens create modal with nearest allowed start for a partial slot', () => {
     const { store } = createStore()
 

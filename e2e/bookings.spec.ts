@@ -106,7 +106,9 @@ test.describe('booking scenarios', () => {
       ],
     })
     await openDay(page)
-    await selectDate(page, WEEKEND_LABEL)
+    await page.getByRole('button', { name: 'Предыдущий день' }).click()
+    await page.getByRole('button', { name: 'Предыдущий день' }).click()
+    await expect(page.getByText(WEEKEND_LABEL)).toBeVisible()
 
     await expect(page.getByText('суббота')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Дежурство, 11:00–12:00' })).toBeVisible()

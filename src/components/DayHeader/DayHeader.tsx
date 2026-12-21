@@ -30,6 +30,14 @@ export const DayHeader = observer(function DayHeader() {
         <h1 id="day-page-title" className={styles.title}>
           Переговорная
         </h1>
+        <button
+          type="button"
+          className={styles.bookButton}
+          disabled={store.status !== "ready"}
+          onClick={() => store.openCreate()}
+        >
+          Забронировать
+        </button>
       </div>
       <div className={styles.toolbar}>
         <div className={styles.dateInfo}>

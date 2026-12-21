@@ -22,9 +22,13 @@ class FakeApi implements BookingsApi {
   listError: Error | null = null
   createError: Error | null = null
   deleteError: Error | null = null
+  listGate: Promise<void> | null = null
   nextId = 1
 
   async listByDate(date: string): Promise<Booking[]> {
+    if (this.listGate) {
+      await this.listGate
+    }
     if (this.listError) {
       throw this.listError
     }
@@ -106,8 +110,8 @@ function backdropAlpha(relativeCssPath: string): number {
   return Number(alpha)
 }
 
-function renderPage(api = new FakeApi()) {
-  const store = new CalendarStore({ api, now: () => now })
+function renderPage(api = new FakeApi(), clock = now) {
+  const store = new CalendarStore({ api, now: () => clock })
   render(
     <StoreProvider store={store}>
       <DayPage />
@@ -116,19 +120,54 @@ function renderPage(api = new FakeApi()) {
   return { store, api }
 }
 
+async function pressAndHold(
+  user: ReturnType<typeof userEvent.setup>,
+  element: HTMLElement,
+): Promise<void> {
+  await user.pointer({ keys: '[MouseLeft>]', target: element })
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20)
+  })
+  await user.pointer({ keys: '[/MouseLeft]', target: element })
+}
+
 describe('DayPage', () => {
   it('shows today, hourly slots and an empty day', async () => {
     renderPage()
 
     const empty = await screen.findByText('На этот день броней нет')
     const firstSlot = screen.getByRole('button', { name: '09:00–10:00' })
+    const bookButton = screen.getByRole('button', { name: 'Забронировать' })
+    const title = screen.getByRole('heading', { name: 'Переговорная' })
 
     expect(empty).toBeInTheDocument()
-    expect(firstSlot.parentElement).toContainElement(empty)
+    expect(firstSlot.parentElement).not.toContainElement(empty)
+    expect(empty.compareDocumentPosition(firstSlot) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(title.parentElement).toContainElement(bookButton)
+    expect(title.compareDocumentPosition(bookButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('21 декабря 2026 г.')).toBeInTheDocument()
     expect(screen.getByText('понедельник')).toBeInTheDocument()
     expect(firstSlot).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '17:00–18:00' })).toBeInTheDocument()
+  })
+
+  it('shows the loading message below the day grid', async () => {
+    const api = new FakeApi()
+    let releaseList: (() => void) | undefined
+    api.listGate = new Promise((resolve) => {
+      releaseList = resolve
+    })
+    renderPage(api)
+
+    const loading = await screen.findByText('Загрузка броней')
+    const firstSlot = screen.getByRole('button', { name: '09:00–10:00' })
+
+    expect(firstSlot.parentElement).not.toContainElement(loading)
+    expect(loading.compareDocumentPosition(firstSlot) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+
+    releaseList?.()
+    expect(await screen.findByText('На этот день броней нет')).toBeInTheDocument()
+    expect(screen.queryByText('Загрузка броней')).not.toBeInTheDocument()
   })
 
   it('moves one day backward and forward from the calendar controls', async () => {
@@ -170,6 +209,76 @@ describe('DayPage', () => {
     expect(await screen.findByText('22 декабря 2026 г.')).toBeInTheDocument()
     expect(screen.getByText('вторник')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Выбор даты' })).not.toBeInTheDocument()
+  })
+
+  it('keeps weekend days in the date picker unavailable for selection', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: 'Выбор даты' }))
+
+    const saturday = screen.getByRole('button', { name: '19 декабря 2026 г.' })
+    const sunday = screen.getByRole('button', { name: '20 декабря 2026 г.' })
+    const friday = screen.getByRole('button', { name: '18 декабря 2026 г.' })
+
+    expect(saturday).toBeDisabled()
+    expect(sunday).toBeDisabled()
+    expect(friday).toBeEnabled()
+
+    await user.click(saturday)
+
+    expect(screen.getByRole('dialog', { name: 'Выбор даты' })).toBeInTheDocument()
+    expect(screen.getByText('21 декабря 2026 г.')).toBeInTheDocument()
+    expect(screen.queryByText('19 декабря 2026 г.')).not.toBeInTheDocument()
+  })
+
+  it('closes the date picker on an outside click without opening a booking', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: 'Выбор даты' }))
+    expect(screen.getByRole('dialog', { name: 'Выбор даты' })).toBeInTheDocument()
+
+    await pressAndHold(user, screen.getByRole('button', { name: '11:00–12:00' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Выбор даты' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Новая бронь' })).not.toBeInTheDocument()
+  })
+
+  it('ignores a click that arrives after the outside pointer is released', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: 'Выбор даты' }))
+    const slot = screen.getByRole('button', { name: '11:00–12:00' })
+
+    fireEvent.pointerDown(slot)
+    fireEvent.pointerUp(slot)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20)
+    })
+    fireEvent.click(slot)
+
+    expect(screen.queryByRole('dialog', { name: 'Выбор даты' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Новая бронь' })).not.toBeInTheDocument()
+  })
+
+  it('closes the date picker on an outside click without changing the day', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: 'Выбор даты' }))
+    expect(screen.getByRole('dialog', { name: 'Выбор даты' })).toBeInTheDocument()
+
+    await pressAndHold(user, screen.getByRole('button', { name: 'Следующий день' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Выбор даты' })).not.toBeInTheDocument()
+    expect(screen.getByText('21 декабря 2026 г.')).toBeInTheDocument()
+    expect(screen.queryByText('22 декабря 2026 г.')).not.toBeInTheDocument()
   })
 
   it('highlights today in the date picker when another day is selected', async () => {
@@ -323,6 +432,62 @@ describe('DayPage', () => {
     await store.selectDate('2026-12-22')
     expect(await screen.findByText('22 декабря 2026 г.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '09:00–10:00' })).not.toHaveClass(unavailableClass)
+  })
+
+  it('opens a create form from the book button with the nearest allowed start', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('На этот день броней нет')
+
+    const bookButton = screen.getByRole('button', { name: 'Забронировать' })
+    const title = screen.getByRole('heading', { name: 'Переговорная' })
+    expect(bookButton.className).toMatch(/bookButton/)
+    expect(title.parentElement).toContainElement(bookButton)
+
+    await user.click(bookButton)
+
+    expect(screen.getByRole('dialog', { name: 'Новая бронь' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Дата')).toHaveValue('2026-12-21')
+    expect(screen.getByLabelText('Время начала')).toHaveValue('10:15')
+    expect(screen.getByLabelText('Время окончания')).toHaveValue('11:15')
+  })
+
+  it('asks to choose another day when the book button is used on a weekend', async () => {
+    const user = userEvent.setup()
+    const { store } = renderPage()
+    await store.selectDate('2026-12-19')
+
+    expect(await screen.findByText('19 декабря 2026 г.')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Создание брони недоступно в выходной. Выберите другой день.'),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Забронировать' }))
+
+    const alert = screen.getByRole('alert')
+    expect(screen.queryByRole('dialog', { name: 'Новая бронь' })).not.toBeInTheDocument()
+    expect(alert).toHaveTextContent(
+      'Создание брони недоступно в выходной. Выберите другой день.',
+    )
+    expect(alert.className).toMatch(/error/)
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+  })
+
+  it('shows the after-hours booking prompt in the same banner as a load error', async () => {
+    const user = userEvent.setup()
+    renderPage(new FakeApi(), new Date(2026, 11, 21, 20, 26, 0))
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: 'Забронировать' }))
+
+    const alert = screen.getByRole('alert')
+    const empty = screen.getByText('На этот день броней нет')
+    expect(alert).toHaveTextContent(
+      'На этот день больше нельзя создать бронь. Выберите другой день.',
+    )
+    expect(alert.className).toMatch(/error/)
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(empty.parentElement).not.toContainElement(alert)
   })
 
   it('hides weekend creation notices and ignores slot clicks', async () => {

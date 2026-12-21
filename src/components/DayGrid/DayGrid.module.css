@@ -72,23 +72,12 @@
   background-color: #f8f8f9;
 }
 
-.empty {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  margin: 0;
-  padding: 8px 12px;
-  color: var(--color-muted);
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 8px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  border: 1px solid var(--color-border);
-}
-
 @media (max-width: 640px) {
-  .grid,
+  .grid {
+    min-height: 560px;
+    height: auto;
+  }
+
   .labels,
   .canvas {
     min-height: 540px;

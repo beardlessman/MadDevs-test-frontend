@@ -23,12 +23,25 @@ export const DayPage = observer(function DayPage() {
     <section className={styles.page} aria-labelledby="day-page-title">
       <DayHeader />
       <div className={styles.body}>
-        {store.status === 'loading' ? (
-          <p className={styles.status} role="status">
-            Загрузка броней
-          </p>
-        ) : null}
         <DayGrid />
+        {store.status === 'loading' ? (
+          <div className={styles.bookBar}>
+            <div className={styles.bookNotes}>
+              <p className={styles.status} role="status">
+                Загрузка броней
+              </p>
+            </div>
+          </div>
+        ) : null}
+        {store.status === 'ready' && store.bookings.length === 0 ? (
+          <div className={styles.bookBar}>
+            <div className={styles.bookNotes}>
+              <p className={styles.empty} role="status">
+                На этот день броней нет
+              </p>
+            </div>
+          </div>
+        ) : null}
       </div>
       {store.status === 'error' ? (
         <div className={styles.error} role="alert">
@@ -36,6 +49,10 @@ export const DayPage = observer(function DayPage() {
           <button type="button" onClick={() => void store.loadDay()}>
             Повторить
           </button>
+        </div>
+      ) : store.createPrompt ? (
+        <div className={styles.error} role="alert">
+          <p>{store.createPrompt}</p>
         </div>
       ) : null}
       <BookingModal />

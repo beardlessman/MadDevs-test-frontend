@@ -3,6 +3,7 @@ import type { BookingsApi } from '../api/bookingsApi'
 import type { Booking } from '../domain/booking'
 import {
   canCreateOnDate,
+  getNearestAllowedDayStart,
   getNearestAllowedSlotStart,
   getSlotDefaultInterval,
 } from '../domain/bookingRules'
@@ -33,6 +34,7 @@ export class CalendarStore {
   pendingDelete: Booking | null = null
   deleteErrorMessage: string | null = null
   createBlockedReason: string | null = null
+  createPrompt: string | null = null
   form: BookingFormStore
 
   private readonly api: BookingsApi
@@ -80,7 +82,30 @@ export class CalendarStore {
   async selectDate(date: string): Promise<void> {
     this.selectedDate = date
     this.createBlockedReason = this.getDateCreateBlockedReason()
+    this.createPrompt = null
     await this.loadDay()
+  }
+
+  openCreate(): void {
+    const nearestStart = getNearestAllowedDayStart({
+      date: this.selectedDate,
+      now: this.now,
+    })
+
+    if (!nearestStart) {
+      this.createPrompt = `${this.getCreateBlockedReason()}. Выберите другой день.`
+      return
+    }
+
+    const interval = getSlotDefaultInterval(nearestStart)
+    this.createPrompt = null
+    this.modal = { type: 'create' }
+    this.form.openCreate({
+      title: '',
+      date: this.selectedDate,
+      start: interval.start,
+      end: interval.end,
+    })
   }
 
   openCreateFromSlot(slotStart: string, slotEnd: string): void {
@@ -191,6 +216,6 @@ export class CalendarStore {
       return 'Создание брони недоступно на прошедшую дату'
     }
 
-    return 'Создание брони недоступно'
+    return 'На этот день больше нельзя создать бронь'
   }
 }

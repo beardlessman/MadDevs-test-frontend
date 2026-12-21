@@ -53,13 +53,22 @@ describe('time', () => {
     expect(isWeekendDate('2026-12-21')).toBe(false)
   })
 
-  it('builds a Monday-first month grid including adjacent days', () => {
+  it('builds a Monday-first month grid of six weeks including adjacent days', () => {
     const days = getCalendarMonthDays(2026, 11)
 
     expect(days).toHaveLength(42)
     expect(days[0]).toBe('2026-11-30')
     expect(days[1]).toBe('2026-12-01')
     expect(days[41]).toBe('2027-01-10')
+  })
+
+  it('pads a short month to six weeks', () => {
+    const days = getCalendarMonthDays(2027, 1)
+
+    expect(days).toHaveLength(42)
+    expect(days[0]).toBe('2027-02-01')
+    expect(days[27]).toBe('2027-02-28')
+    expect(days[41]).toBe('2027-03-14')
   })
 
   it('shifts a calendar date by whole days across month boundaries', () => {

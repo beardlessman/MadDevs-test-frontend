@@ -184,6 +184,34 @@ export function validateBooking(params: {
   return { ok: true, title }
 }
 
+export function getNearestAllowedDayStart(params: {
+  date: string
+  now: Date
+}): string | null {
+  const { date, now } = params
+
+  if (!canCreateOnDate(date, now)) {
+    return null
+  }
+
+  const nowParts = getLocalNowParts(now)
+  let nearestMinutes = WORKDAY_START_MINUTES
+
+  if (date === nowParts.date) {
+    const nowMinutes = parseTimeToMinutes(nowParts.time)
+    if (nowMinutes === null) {
+      return null
+    }
+    nearestMinutes = Math.max(WORKDAY_START_MINUTES, nowMinutes)
+  }
+
+  if (WORKDAY_END_MINUTES - nearestMinutes < MIN_DURATION_MINUTES) {
+    return null
+  }
+
+  return formatTime(nearestMinutes)
+}
+
 export function getNearestAllowedSlotStart(params: {
   date: string
   slotStart: string

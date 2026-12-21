@@ -1,0 +1,46 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(29, 29, 31, 0.4);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 20px;
+  background: var(--color-surface);
+  border-radius: 16px;
+}
+
+.dialog h2 {
+  margin: 0;
+}
+
+.dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.dialog input,
+.dialog button {
+  min-height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.dialog input {
+  padding: 0 10px;
+}
+
+.dialog button {
+  cursor: pointer;
+  background: var(--color-surface);
+}

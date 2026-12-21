@@ -1,0 +1,82 @@
+.grid {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  min-height: 592px;
+  padding: 8px 0 12px;
+}
+
+.labels {
+  position: relative;
+  height: 576px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.labels span {
+  position: absolute;
+  left: 12px;
+  transform: translateY(-50%);
+}
+
+.labels span:first-child {
+  transform: none;
+}
+
+.labels span:last-child {
+  transform: translateY(-100%);
+}
+
+.labels span:nth-child(1) { top: 0; }
+.labels span:nth-child(2) { top: 11.111%; }
+.labels span:nth-child(3) { top: 22.222%; }
+.labels span:nth-child(4) { top: 33.333%; }
+.labels span:nth-child(5) { top: 44.444%; }
+.labels span:nth-child(6) { top: 55.555%; }
+.labels span:nth-child(7) { top: 66.666%; }
+.labels span:nth-child(8) { top: 77.777%; }
+.labels span:nth-child(9) { top: 88.888%; }
+.labels span:nth-child(10) { top: 100%; }
+
+.canvas {
+  position: relative;
+  height: 576px;
+  border-left: 1px solid var(--color-border);
+}
+
+.slot {
+  display: block;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  color: transparent;
+  background:
+    linear-gradient(var(--color-grid), var(--color-grid)) 0 100% / 100% 1px no-repeat;
+  border: 0;
+  cursor: pointer;
+}
+
+.slot:hover,
+.slot:focus-visible {
+  background-color: rgba(228, 87, 77, 0.08);
+}
+
+.slot.slotUnavailable {
+  cursor: default;
+}
+
+.slot.slotUnavailable:hover {
+  background-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .grid,
+  .labels,
+  .canvas {
+    min-height: 540px;
+    height: 540px;
+  }
+
+  .slot {
+    height: 60px;
+  }
+}

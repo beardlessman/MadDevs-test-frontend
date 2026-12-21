@@ -1,33 +1,47 @@
+import { observer } from 'mobx-react-lite'
+import { useEffect } from 'react'
+import { useCalendarStore } from '../../stores/useCalendarStore'
+import { BookingModal } from '../BookingModal/BookingModal'
+import { DayGrid } from '../DayGrid/DayGrid'
+import { DayHeader } from '../DayHeader/DayHeader'
 import styles from './DayPage.module.css'
 
-type DayPageProps = {
-  now: Date
-}
+export const DayPage = observer(function DayPage() {
+  const store = useCalendarStore()
 
-const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
+  useEffect(() => {
+    void store.loadDay()
+    store.startClock()
 
-const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', {
-  weekday: 'long',
-})
+    return () => {
+      store.stopClock()
+    }
+  }, [store])
 
-export function DayPage({ now }: DayPageProps) {
   return (
     <section className={styles.page} aria-labelledby="day-page-title">
-      <header className={styles.header}>
-        <p className={styles.kicker}>Бронирование комнаты</p>
-        <h1 id="day-page-title" className={styles.title}>
-          Переговорная
-        </h1>
-        <p className={styles.date}>{dateFormatter.format(now)}</p>
-        <p className={styles.weekday}>{weekdayFormatter.format(now)}</p>
-      </header>
+      <DayHeader />
       <div className={styles.body}>
-        <p className={styles.empty}>На этот день броней нет</p>
+        {store.status === 'loading' ? <p className={styles.status}>Загрузка броней</p> : null}
+        {store.status === 'error' ? (
+          <div className={styles.error} role="alert">
+            <p>{store.errorMessage}</p>
+            <button type="button" onClick={() => void store.loadDay()}>
+              Повторить
+            </button>
+          </div>
+        ) : null}
+        {store.status === 'ready' && store.bookings.length === 0 ? (
+          <p className={styles.empty}>На этот день броней нет</p>
+        ) : null}
+        {store.createBlockedReason ? (
+          <p className={styles.notice} role="status">
+            {store.createBlockedReason}
+          </p>
+        ) : null}
+        <DayGrid />
       </div>
+      <BookingModal />
     </section>
   )
-}
+})

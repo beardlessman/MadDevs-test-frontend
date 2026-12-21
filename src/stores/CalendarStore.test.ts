@@ -151,6 +151,32 @@ describe('CalendarStore', () => {
     expect(store.bookings).toEqual([])
   })
 
+  it('loads bookings for the selected date', async () => {
+    const api = new FakeApi()
+    api.bookings = [
+      booking,
+      {
+        ...booking,
+        id: 'booking-2',
+        date: '2026-12-22',
+        title: 'Планёрка',
+      },
+    ]
+    const { store } = createStore(api)
+
+    await store.selectDate('2026-12-22')
+
+    expect(store.selectedDate).toBe('2026-12-22')
+    expect(store.bookings).toEqual([
+      {
+        ...booking,
+        id: 'booking-2',
+        date: '2026-12-22',
+        title: 'Планёрка',
+      },
+    ])
+  })
+
   it('updates current time every minute', () => {
     vi.useFakeTimers()
     let current = new Date(2026, 11, 21, 10, 15, 0)

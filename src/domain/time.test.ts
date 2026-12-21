@@ -8,6 +8,8 @@ import {
   isWeekendDate,
   parseIsoDate,
   parseTimeToMinutes,
+  getCalendarMonthDays,
+  shiftIsoDate,
 } from './time'
 
 describe('time', () => {
@@ -49,6 +51,21 @@ describe('time', () => {
     expect(isWeekendDate('2026-12-19')).toBe(true)
     expect(isWeekendDate('2026-12-20')).toBe(true)
     expect(isWeekendDate('2026-12-21')).toBe(false)
+  })
+
+  it('builds a Monday-first month grid including adjacent days', () => {
+    const days = getCalendarMonthDays(2026, 11)
+
+    expect(days).toHaveLength(42)
+    expect(days[0]).toBe('2026-11-30')
+    expect(days[1]).toBe('2026-12-01')
+    expect(days[41]).toBe('2027-01-10')
+  })
+
+  it('shifts a calendar date by whole days across month boundaries', () => {
+    expect(shiftIsoDate('2026-12-21', 1)).toBe('2026-12-22')
+    expect(shiftIsoDate('2026-12-21', -1)).toBe('2026-12-20')
+    expect(shiftIsoDate('2026-12-31', 1)).toBe('2027-01-01')
   })
 
   it('reads local date and minute-precision time from a Date', () => {

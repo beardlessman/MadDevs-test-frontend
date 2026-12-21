@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import { DayPage } from './components/DayPage'
+import { createCalendarStore } from './app/createCalendarStore'
+import { DayPage } from './components/DayPage/DayPage'
+import { StoreProvider } from './stores/StoreContext.tsx'
 import styles from './App.module.css'
 
 export default function App() {
-  const [now] = useState(() => new Date())
+  const [store] = useState(createCalendarStore)
 
   return (
-    <div className={styles.shell}>
-      <DayPage now={now} />
-    </div>
+    <StoreProvider store={store}>
+      <div className={styles.shell}>
+        <DayPage />
+      </div>
+    </StoreProvider>
   )
 }

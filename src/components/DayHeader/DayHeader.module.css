@@ -1,0 +1,182 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dateInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.dateControls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconButton,
+.calendarButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.iconButton:hover,
+.iconButton:focus-visible,
+.calendarButton:hover,
+.calendarButton:focus-within {
+  background: #f7f7f8;
+}
+
+.calendarIcon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.pickerPopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  width: 280px;
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(29, 29, 31, 0.12);
+}
+
+.pickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pickerMonth {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pickerWeekdays,
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.pickerWeekdays {
+  margin-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pickerDay {
+  min-height: 32px;
+  padding: 0;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pickerDay:hover,
+.pickerDay:focus-visible {
+  background: #f7f7f8;
+}
+
+.pickerDayMuted {
+  color: var(--color-muted);
+}
+
+.pickerDayToday {
+  color: #e4574d;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1.5px #e4574d;
+}
+
+.pickerDaySelected,
+.pickerDaySelected.pickerDayToday {
+  color: #fff;
+  background: #e4574d;
+  box-shadow: none;
+}
+
+.pickerDaySelected:hover,
+.pickerDaySelected:focus-visible,
+.pickerDaySelected.pickerDayToday:hover,
+.pickerDaySelected.pickerDayToday:focus-visible {
+  background: #d14b42;
+}
+
+.date {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.weekday {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 16px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 640px) {
+  .header {
+    padding: 20px 16px 12px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .date {
+    font-size: 20px;
+  }
+}

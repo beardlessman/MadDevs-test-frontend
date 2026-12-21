@@ -72,6 +72,31 @@ export function isWeekendDate(value: string): boolean {
   return weekday === 0 || weekday === 6
 }
 
+export function getCalendarMonthDays(year: number, monthIndex: number): string[] {
+  const firstDay = new Date(year, monthIndex, 1)
+  const mondayOffset = (firstDay.getDay() + 6) % 7
+  const gridStart = new Date(year, monthIndex, 1 - mondayOffset)
+
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(
+      gridStart.getFullYear(),
+      gridStart.getMonth(),
+      gridStart.getDate() + index,
+    )
+    return formatIsoDate(day)
+  })
+}
+
+export function shiftIsoDate(value: string, days: number): string {
+  const parsed = parseIsoDate(value)
+  if (!parsed) {
+    throw new Error('Некорректная дата для сдвига')
+  }
+
+  parsed.setDate(parsed.getDate() + days)
+  return formatIsoDate(parsed)
+}
+
 export function formatIsoDate(now: Date): string {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
 }

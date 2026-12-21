@@ -28,7 +28,7 @@
 
 ```
 UI (React, observer)
-  → CalendarStore / FormStore (MobX)
+  → CalendarStore / BookingFormStore (MobX)
     → BookingsApi
       → MockBookingsApi
         → BookingRepository (memory + localStorage)
@@ -53,6 +53,8 @@ src/
     bookingsApi.ts
     mockBookingsApi.ts
     httpBookingsApi.ts
+  app/
+    createCalendarStore.ts
   domain/
     booking.ts
     bookingRules.ts
@@ -67,6 +69,7 @@ src/
     BookingBlock/
     BookingModal/
     ConfirmDialog/
+    modal/
   styles/
   test/
 e2e/
@@ -161,9 +164,10 @@ E2E:
 - редактирование с сменой времени;
 - удаление с подтверждением;
 - запрет создания на прошедшей дате и в выходной;
-- обработка `409` без потери введённых данных.
+- обработка `409` без потери введённых данных;
+- сохранение броней после перезагрузки страницы.
 
-Случайный `409` в e2e выключается или задаётся сценарием через тестовый хук mock API.
+Случайный `409` в e2e выключается или задаётся сценарием через тестовый хук mock API `window.__BOOKINGS_RANDOM__`.
 
 ## Доступность и адаптив
 

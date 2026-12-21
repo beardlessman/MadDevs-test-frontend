@@ -48,6 +48,7 @@ export class BookingRepository {
   }
 
   getAll(): Booking[] {
+    this.bookings = parseBookings(this.storage.getItem(BOOKINGS_STORAGE_KEY))
     return this.bookings.map((booking) => ({ ...booking }))
   }
 

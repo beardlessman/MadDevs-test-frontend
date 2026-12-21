@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCalendarMonthDays, isWeekendDate, parseIsoDate } from "../../domain/time";
 import { useModalFocus } from "../modal/useModalFocus";
 import styles from "./DayHeader.module.css";
@@ -56,6 +56,36 @@ export function DatePickerPopover({
   const popoverRef = useRef<HTMLDivElement>(null);
   const selectedDayRef = useRef<HTMLButtonElement>(null);
   const days = getCalendarMonthDays(visibleMonth.year, visibleMonth.monthIndex);
+
+  useLayoutEffect(() => {
+    const popover = popoverRef.current;
+    if (!popover) {
+      return;
+    }
+
+    popover.style.transform = "";
+    const rect = popover.getBoundingClientRect();
+    const padding = 8;
+    let shiftX = 0;
+    let shiftY = 0;
+
+    if (rect.left < padding) {
+      shiftX = padding - rect.left;
+    } else if (rect.right > window.innerWidth - padding) {
+      shiftX = window.innerWidth - padding - rect.right;
+    }
+
+    if (rect.bottom > window.innerHeight - padding) {
+      shiftY = window.innerHeight - padding - rect.bottom;
+    }
+    if (rect.top + shiftY < padding) {
+      shiftY = padding - rect.top;
+    }
+
+    if (shiftX !== 0 || shiftY !== 0) {
+      popover.style.transform = `translate(${shiftX}px, ${shiftY}px)`;
+    }
+  }, [visibleMonth.monthIndex, visibleMonth.year]);
 
   useModalFocus({
     active: true,

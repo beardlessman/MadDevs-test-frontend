@@ -10,13 +10,18 @@ export const BookingModal = observer(function BookingModal() {
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const isConfirmOpen = store.pendingDelete !== null
+  const isSubmitting = store.form.submitStatus === 'submitting'
 
   useModalFocus({
     active: modal !== null,
     enabled: modal !== null && !isConfirmOpen,
     containerRef: dialogRef,
     initialFocusRef: titleInputRef,
-    onEscape: () => store.closeModal(),
+    onEscape: () => {
+      if (!isSubmitting) {
+        store.closeModal()
+      }
+    },
   })
 
   if (!modal) {
@@ -26,7 +31,6 @@ export const BookingModal = observer(function BookingModal() {
   const title = modal.type === 'create' ? 'Новая бронь' : 'Редактирование брони'
   const form = store.form
   const draft = form.draft
-  const isSubmitting = form.submitStatus === 'submitting'
   const editingBooking =
     modal.type === 'edit'
       ? store.bookings.find((booking) => booking.id === modal.bookingId)
@@ -34,7 +38,14 @@ export const BookingModal = observer(function BookingModal() {
   const errorMessage = form.validationMessage ?? form.serverMessage
 
   return (
-    <div className={styles.backdrop} onClick={() => store.closeModal()}>
+    <div
+      className={styles.backdrop}
+      onClick={() => {
+        if (!isSubmitting) {
+          store.closeModal()
+        }
+      }}
+    >
       <div
         ref={dialogRef}
         className={styles.dialog}

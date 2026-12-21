@@ -23,6 +23,7 @@ class FakeApi implements BookingsApi {
   createError: Error | null = null
   deleteError: Error | null = null
   listGate: Promise<void> | null = null
+  createGate: Promise<void> | null = null
   nextId = 1
 
   async listByDate(date: string): Promise<Booking[]> {
@@ -36,6 +37,9 @@ class FakeApi implements BookingsApi {
   }
 
   async create(input: CreateBookingInput): Promise<Booking> {
+    if (this.createGate) {
+      await this.createGate
+    }
     if (this.createError) {
       throw this.createError
     }
@@ -344,15 +348,21 @@ describe('DayPage', () => {
     )
   })
 
-  it('keeps iOS date and time values vertically centered', () => {
+  it('keeps iOS date and time values vertically centered on a narrow screen', () => {
     const cssPath = join(
       dirname(fileURLToPath(import.meta.url)),
       '../BookingModal/BookingModal.module.css',
     )
     const css = readFileSync(cssPath, 'utf8')
+    const desktopRule = css.match(
+      /\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*\}/,
+    )?.[0]
 
+    expect(desktopRule).toBeDefined()
+    expect(desktopRule).not.toMatch(/display:\s*flex/)
+    expect(desktopRule).not.toMatch(/align-items:\s*center/)
     expect(css).toMatch(
-      /\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center/,
+      /@media \(max-width:\s*640px\)\s*\{[\s\S]*\.form input\[type='date'\],\s*\.form input\[type='time'\]\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center/,
     )
     expect(css).toMatch(
       /::-webkit-date-and-time-value\s*\{[^}]*min-height:\s*1lh/,
@@ -658,6 +668,33 @@ describe('DayPage', () => {
 
     expect(fontSize).toBeDefined()
     expect(Number(fontSize)).toBeGreaterThanOrEqual(16)
+  })
+
+  it('keeps the booking modal open on Escape while the form is submitting', async () => {
+    const user = userEvent.setup()
+    const api = new FakeApi()
+    let releaseCreate: (() => void) | undefined
+    api.createGate = new Promise((resolve) => {
+      releaseCreate = resolve
+    })
+    renderPage(api)
+    await screen.findByText('На этот день броней нет')
+
+    await user.click(screen.getByRole('button', { name: '11:00–12:00' }))
+    await user.type(screen.getByLabelText('Название'), 'Синк')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+
+    expect(await screen.findByText('Сохранение…')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    const backdrop = screen.getByRole('dialog', { name: 'Новая бронь' }).parentElement
+    if (backdrop) {
+      fireEvent.click(backdrop)
+    }
+
+    expect(screen.getByRole('dialog', { name: 'Новая бронь' })).toBeInTheDocument()
+
+    releaseCreate?.()
+    expect(await screen.findByRole('button', { name: 'Синк, 11:00–12:00' })).toBeInTheDocument()
   })
 
   it('moves focus into the create modal and closes it with Escape', async () => {

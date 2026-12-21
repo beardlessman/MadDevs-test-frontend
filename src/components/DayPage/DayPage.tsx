@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { useEffect } from 'react'
+import { BOOKINGS_STORAGE_KEY } from '../../api/bookingRepository'
 import { useCalendarStore } from '../../stores/useCalendarStore'
 import { BookingModal } from '../BookingModal/BookingModal'
 import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog'
@@ -14,8 +15,16 @@ export const DayPage = observer(function DayPage() {
     void store.loadDay()
     store.startClock()
 
+    const reloadOnExternalChange = (event: StorageEvent) => {
+      if (event.key === BOOKINGS_STORAGE_KEY || event.key === null) {
+        void store.loadDay()
+      }
+    }
+    window.addEventListener('storage', reloadOnExternalChange)
+
     return () => {
       store.stopClock()
+      window.removeEventListener('storage', reloadOnExternalChange)
     }
   }, [store])
 

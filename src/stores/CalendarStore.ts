@@ -40,6 +40,7 @@ export class CalendarStore {
   private readonly api: BookingsApi
   private readonly clock: () => Date
   private clockTimer: ReturnType<typeof setInterval> | null = null
+  private loadRequestId = 0
 
   constructor(options: { api: BookingsApi; now: () => Date }) {
     this.api = options.api
@@ -61,18 +62,26 @@ export class CalendarStore {
   }
 
   async loadDay(): Promise<void> {
+    const requestId = ++this.loadRequestId
+    const date = this.selectedDate
     this.status = 'loading'
     this.errorMessage = null
     this.createBlockedReason = this.getDateCreateBlockedReason()
 
     try {
-      const bookings = await this.api.listByDate(this.selectedDate)
+      const bookings = await this.api.listByDate(date)
       runInAction(() => {
+        if (requestId !== this.loadRequestId || this.selectedDate !== date) {
+          return
+        }
         this.bookings = bookings
         this.status = 'ready'
       })
     } catch (error) {
       runInAction(() => {
+        if (requestId !== this.loadRequestId || this.selectedDate !== date) {
+          return
+        }
         this.status = 'error'
         this.errorMessage = getErrorMessage(error)
       })
@@ -144,6 +153,9 @@ export class CalendarStore {
   }
 
   closeModal(): void {
+    if (this.form.submitStatus === 'submitting') {
+      return
+    }
     this.modal = null
   }
 

@@ -188,3 +188,11 @@
   margin: 0;
   color: #9b2c2c;
 }
+
+@media (max-width: 640px) {
+  .form input[type='date'],
+  .form input[type='time'] {
+    display: flex;
+    align-items: center;
+  }
+}

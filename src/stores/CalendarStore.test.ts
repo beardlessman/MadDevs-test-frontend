@@ -206,6 +206,59 @@ describe('CalendarStore', () => {
     expect(store.status).toBe('ready')
   })
 
+  it('ignores a stale list response from a previously selected day', async () => {
+    const api = new FakeApi()
+    const pending = new Map<string, (bookings: Booking[]) => void>()
+    api.listByDate = (date) =>
+      new Promise((resolve) => {
+        pending.set(date, resolve)
+      })
+    const { store } = createStore(api)
+
+    const first = store.selectDate('2026-12-22')
+    const second = store.selectDate('2026-12-23')
+
+    pending.get('2026-12-23')?.([
+      { ...booking, id: 'booking-23', date: '2026-12-23', title: 'Среда' },
+    ])
+    await second
+
+    pending.get('2026-12-22')?.([
+      { ...booking, id: 'booking-22', date: '2026-12-22', title: 'Вторник' },
+    ])
+    await first
+
+    expect(store.selectedDate).toBe('2026-12-23')
+    expect(store.status).toBe('ready')
+    expect(store.bookings.map((item) => item.id)).toEqual(['booking-23'])
+  })
+
+  it('keeps the modal open while the form is submitting', async () => {
+    const api = new FakeApi()
+    let release: (() => void) | undefined
+    api.create = (input) =>
+      new Promise((resolve) => {
+        release = () => {
+          const created = { id: 'booking-1', ...input }
+          api.bookings.push(created)
+          resolve(created)
+        }
+      })
+    const { store } = createStore(api)
+    await store.loadDay()
+    store.openCreateFromSlot('11:00', '12:00')
+    store.form.setField('title', 'Синк')
+
+    const submit = store.form.submit()
+    store.closeModal()
+
+    expect(store.modal).toEqual({ type: 'create' })
+
+    release?.()
+    await submit
+    expect(store.modal).toBeNull()
+  })
+
   it('loads bookings for the selected date', async () => {
     const api = new FakeApi()
     api.bookings = [

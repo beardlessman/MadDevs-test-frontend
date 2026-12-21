@@ -263,6 +263,31 @@ describe('MockBookingsApi', () => {
     await expect(stable.api.listByDate('2026-12-22')).resolves.toEqual([])
   })
 
+  it('keeps bookings created in another tab that shares the same storage', async () => {
+    const storage = createMemoryStorage()
+    const firstTab = createApi({ storage })
+    const secondTab = createApi({ storage })
+
+    await firstTab.api.create({
+      date: '2026-12-22',
+      start: '10:00',
+      end: '11:00',
+      title: 'Первая',
+    })
+    await secondTab.api.create({
+      date: '2026-12-22',
+      start: '12:00',
+      end: '13:00',
+      title: 'Вторая',
+    })
+
+    const reloaded = createApi({ storage })
+    await expect(reloaded.api.listByDate('2026-12-22')).resolves.toMatchObject([
+      { title: 'Первая' },
+      { title: 'Вторая' },
+    ])
+  })
+
   it('restores bookings from storage after a reload', async () => {
     const storage = createMemoryStorage()
     const first = createApi({ storage })

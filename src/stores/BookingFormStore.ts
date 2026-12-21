@@ -105,8 +105,8 @@ export class BookingFormStore {
 
       await this.calendar.loadDay()
       runInAction(() => {
-        this.calendar.closeModal()
         this.submitStatus = 'idle'
+        this.calendar.closeModal()
       })
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {

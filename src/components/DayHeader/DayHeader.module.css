@@ -8,6 +8,7 @@
 
 .intro {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -36,6 +37,7 @@
 }
 
 .title {
+  min-width: 0;
   margin: 0;
   font-size: 32px;
   font-weight: 650;
@@ -221,5 +223,24 @@
 
   .date {
     font-size: 20px;
+  }
+
+  .dateControls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .pickerPopover {
+    right: 0;
+    width: min(280px, 100%);
+    max-height: calc(100svh - 16px);
+    overflow: auto;
+  }
+}
+
+@media (max-height: 480px) {
+  .pickerPopover {
+    max-height: calc(100svh - 16px);
+    overflow: auto;
   }
 }
